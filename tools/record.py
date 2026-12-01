@@ -17,7 +17,8 @@ import urllib.request
 API = os.environ.get("KT_API", "https://api.nexxberry.com")  # KT_API: only for testing
 RECORD = "roots.txt"
 CHECKER = "checker/target/release/nexxberry-kt-check"
-STEP = 1000  # the server answers at most 1000 versions at a time
+ROOTS_STEP = 1000  # the server lists at most 1000 versions at a time
+AUDIT_STEP = 100  # and proves at most 100 at a time
 
 
 def get(path):
@@ -47,7 +48,7 @@ def load():
 def roots(a, b):
     out = {}
     while a <= b:
-        c = min(a + STEP, b)
+        c = min(a + ROOTS_STEP, b)
         for r in get(f"/v1/kt/roots?from={a}&to={c}")["roots"]:
             out[int(r["epoch"])] = r["root"]
         a = c + 1
@@ -61,14 +62,16 @@ def main():
     if newest < last:
         fail(f"the server now reports version {newest}, but version {last} is already recorded")
     start = max(last, 1)
-    seen = roots(start, newest)
-    if sorted(seen) != list(range(start, newest + 1)):
-        fail(f"the server's list of versions {start}..{newest} has gaps")
-    if last and seen[last] != recorded[last]:
-        fail(f"version {last}'s fingerprint changed: recorded {recorded[last]}, now {seen[last]}")
+    seen = roots(1, newest)
+    if sorted(seen) != list(range(1, newest + 1)):
+        fail(f"the server's list of versions 1..{newest} has gaps")
+    # Every fingerprint already recorded here must be unchanged.
+    for e, root in recorded.items():
+        if seen.get(e) != root:
+            fail(f"version {e}'s fingerprint changed: recorded {root}, now {seen.get(e)}")
     a = start
     while a < newest:
-        b = min(a + STEP, newest)
+        b = min(a + AUDIT_STEP, newest)
         proof = get(f"/v1/kt/audit?from={a}&to={b}")["proof"]
         check = subprocess.run(
             [CHECKER],
