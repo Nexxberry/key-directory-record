@@ -1,0 +1,2 @@
+# version fingerprint checked_at (UTC)
+1 aff83e45329938b514432748f44f7d8d24c4ec5370d3d9f7b9dd64648b728dc7 2026-12-01T19:18:15Z
