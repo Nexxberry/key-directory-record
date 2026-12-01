@@ -1,0 +1,15 @@
+[package]
+name = "nexxberry-kt-check"
+version = "0.1.0"
+edition = "2021"
+description = "Checks that Nexxberry's key directory only ever added entries (append-only proof), using Meta's open-source akd library"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[dependencies]
+akd = { version = "0.13.0", default-features = false, features = ["whatsapp_v1", "public_auditing"] }
+protobuf = "3"
+tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
+hex = "0.4"
+base64 = "0.22"
+serde_json = "1"

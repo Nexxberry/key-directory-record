@@ -1,0 +1,42 @@
+# Every hour: check and record Nexxberry's key directory fingerprints.
+# Uses only this repository's built-in permission to update itself.
+name: Record key directory
+on:
+  schedule:
+    - cron: "37 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+  issues: write
+concurrency: record
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            checker/target
+          key: checker-${{ hashFiles('checker/Cargo.lock', 'checker/src/**') }}
+      - name: Build the checker
+        run: cargo build --release --locked --manifest-path checker/Cargo.toml
+      - name: Check and record
+        run: python3 tools/record.py
+      - name: Save the record
+        run: |
+          if [ -n "$(git status --porcelain roots.txt)" ]; then
+            git config user.name "key-directory-record"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add roots.txt
+            git commit -q -m "Record key directory fingerprints"
+            git push -q
+          fi
+      - name: Open an issue if a check failed
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue create --title "Key directory check failed ($(date -u +%Y-%m-%dT%H:%MZ))" \
+            --body "The hourly check failed. See ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
