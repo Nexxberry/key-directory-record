@@ -1,0 +1,3 @@
+# The key directory's public key (VRF, hex). The Nexxberry app has this
+# built in, and every run here checks the server still uses it.
+74e2fb625281d41ee75c6e48e74463cb44300d19bd35854f3bfc2f6fb55dc251

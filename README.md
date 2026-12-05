@@ -8,6 +8,9 @@ trusting a key.
 
 - **`roots.txt`**: one line per version of the directory: its number, its
   fingerprint (a 64-character code), and when this record checked it.
+- **`vrf-public-key.txt`**: the directory's public key. The Nexxberry app
+  has the same key built in and rejects any other; every run here checks
+  the server still uses it.
 - **`checker/`**: a small program that confirms the directory only ever
   *added* keys between two versions, never changed or removed one. All of
   the checking is done by Meta's open-source

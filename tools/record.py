@@ -1,7 +1,7 @@
 """Records Nexxberry's key directory fingerprints, checking each step.
 
 Every run: fetch the latest version ("epoch") and its fingerprint ("root")
-from the server; make sure the fingerprints already recorded here haven't
+from the server, and check its public key is the published one; make sure the fingerprints already recorded here haven't
 changed; fetch the fingerprints of every new version; have the checker
 confirm, with an append-only proof, that the directory only gained entries
 between the last recorded version and the newest; then add the new ones to
@@ -16,6 +16,7 @@ import urllib.request
 
 API = os.environ.get("KT_API", "https://api.nexxberry.com")  # KT_API: only for testing
 RECORD = "roots.txt"
+KEY = "vrf-public-key.txt"  # the directory's public key, also built into the app
 CHECKER = "checker/target/release/nexxberry-kt-check"
 ROOTS_STEP = 1000  # the server lists at most 1000 versions at a time
 AUDIT_STEP = 100  # and proves at most 100 at a time
@@ -58,7 +59,12 @@ def roots(a, b):
 def main():
     recorded = load()
     last = max(recorded) if recorded else 0
-    newest = int(get("/v1/kt/root")["epoch"])
+    latest = get("/v1/kt/root")
+    newest = int(latest["epoch"])
+    with open(KEY) as f:
+        key = next(line.split()[0] for line in f if line.strip() and not line.startswith("#"))
+    if latest.get("vrf_public_key") != key:
+        fail(f"the directory's public key is now {latest.get('vrf_public_key')}, not {key}")
     if newest < last:
         fail(f"the server now reports version {newest}, but version {last} is already recorded")
     start = max(last, 1)
